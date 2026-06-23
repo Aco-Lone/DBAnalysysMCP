@@ -1,0 +1,28 @@
+@startuml ACT-SRV-002
+|MCP Client|
+:search_tables ツール呼び出し（search_query 等）;
+
+|McpSearchTools|
+:パラメータ解析（search_query, schema, match_mode, search_target）;
+:デフォルト値補完（match_mode=prefix, search_target=name_only）;
+:ISearchService.SearchAsync(ObjectType.Table, parameters) を呼ぶ;
+
+|ISearchService|
+:検索実行（Application / Infrastructure 層）;
+:SchemaObjectResult[] を返す;
+
+|McpSearchTools|
+if (例外が発生した？) then (yes)
+  :McpErrorConverter.Convert(exception) を呼ぶ;
+  |McpErrorConverter|
+  :スタックトレース・接続文字列の値を除去;
+  :CallToolResponse (IsError=true) を生成;
+  |MCP Client|
+  :MCP エラーレスポンス受信;
+else (no)
+  :SchemaObjectResult[] を MCP レスポンス形式へ変換;
+  |MCP Client|
+  :MCP 成功レスポンス受信;
+endif
+stop
+@enduml

@@ -1,0 +1,28 @@
+@startuml ACT-INF-001
+|PostgresSchemaRepository|
+start
+:IDbContextFactory<AppDbContext>.CreateDbContext() を呼ぶ;
+
+|IDbContextFactory<AppDbContext>|
+:ConnectionSettings の接続文字列で AppDbContext を生成;
+:AppDbContext を返す;
+
+|PostgresSchemaRepository|
+:using (var context = CreateDbContext()) {;
+:ObjectType に応じたパラメータ化 SQL を選択;
+if (schema 指定あり？) then (yes)
+  :WHERE schema = @schema をクエリに追加;
+else (no)
+  :スキーマフィルタなし（全スキーマ対象）;
+endif
+:context.Database.SqlQuery<T>(sql) を実行;
+if (DB 例外が発生？) then (yes)
+  :例外をそのまま伝播（キャッチしない）;
+  stop
+else (no)
+  :クエリ結果を SchemaObject[] へマッピング;
+  :context を Dispose;
+  :IReadOnlyList<SchemaObject> を返す;
+endif
+stop
+@enduml

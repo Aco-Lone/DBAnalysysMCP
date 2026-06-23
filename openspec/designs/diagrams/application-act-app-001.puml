@@ -1,0 +1,32 @@
+@startuml ACT-APP-001
+|SearchService|
+start
+:ISchemaRepository.GetObjectsAsync(type, schema, ct) を呼ぶ;
+
+|ISchemaRepository|
+:DB からスキーマオブジェクト一覧を取得;
+:SchemaObject[] を返す;
+
+|SearchService|
+:SearchRanker.Rank(candidates, query, searchTarget, mode) を呼ぶ;
+
+|SearchRanker|
+:SearchTargetFieldSelector でフィールドを選択;
+|SearchTargetFieldSelector|
+:SearchTarget に応じて Name / Comment フィールドを返す;
+
+|SearchRanker|
+:SearchMatcher.IsExactMatch で exact 候補を抽出;
+if (mode = Exact？) then (yes)
+  :exactMatches のみ返す;
+else (no / mode = Prefix)
+  :SearchMatcher.IsPrefixMatch で prefix 候補を抽出（exact 除く）;
+  :exactMatches ++ prefixMatches を結合して返す;
+endif
+
+|SearchService|
+:SchemaObject[] を SchemaObjectResult[] へ投影;
+:（件数上限なく全件返す）;
+:IReadOnlyList<SchemaObjectResult> を返す;
+stop
+@enduml

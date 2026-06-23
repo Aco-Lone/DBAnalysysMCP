@@ -1,0 +1,70 @@
+@startuml DbAnalysysMcp.Application
+package "DbAnalysysMcp.Application" {
+  interface ISearchService {
+    + SearchAsync(type, parameters, ct) : Task<IReadOnlyList<SchemaObjectResult>>
+  }
+  class SearchService {
+    + SearchAsync(type, parameters, ct) : Task<IReadOnlyList<SchemaObjectResult>>
+  }
+  record SearchParameters {
+    + Query : string
+    + Schema : string?
+    + Mode : MatchMode
+    + Target : SearchTarget
+  }
+  record SchemaObjectResult {
+    + Type : string
+    + Schema : string
+    + Name : string
+    + AdditionalProperties : IReadOnlyDictionary<string, string?>
+  }
+  record SchemaObject {
+    + Type : ObjectType
+    + Schema : string
+    + Name : string
+    + Comment : string?
+    + Properties : IReadOnlyDictionary<string, string?>
+  }
+  class SearchMatcher <<static>> {
+    + {static} IsExactMatch(field, query) : bool
+    + {static} IsPrefixMatch(field, query) : bool
+  }
+  class SearchRanker {
+    + Rank(candidates, query, target, mode) : IReadOnlyList<SchemaObject>
+  }
+  class SearchTargetFieldSelector {
+    + GetFields(obj, target) : IEnumerable<string>
+  }
+  interface ISchemaRepository {
+    + GetObjectsAsync(type, schema, ct) : Task<IReadOnlyList<SchemaObject>>
+  }
+  enum MatchMode {
+    Exact
+    Prefix
+  }
+  enum SearchTarget {
+    NameOnly
+    NameAndAlias
+    NameAndComment
+    All
+  }
+  enum ObjectType {
+    Table
+    View
+    Procedure
+    Column
+    Constraint
+    Dependency
+  }
+  SearchService ..|> ISearchService
+  SearchService --> ISchemaRepository : uses
+  SearchService --> SearchRanker : uses
+  SearchService ..> SearchParameters : input
+  SearchService ..> SchemaObjectResult : output
+  SearchRanker --> SearchMatcher : uses
+  SearchRanker --> SearchTargetFieldSelector : uses
+  SearchRanker ..> MatchMode : input
+  SearchRanker ..> SearchTarget : input
+  ISchemaRepository ..> SchemaObject : returns
+}
+@enduml

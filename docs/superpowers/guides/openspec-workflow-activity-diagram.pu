@@ -1,0 +1,131 @@
+@startuml openspec-workflow-activity-diagram
+title OpenSpec ワークフロー アクティビティ図
+
+|実装者|
+start
+:上位設計または変更内容をインプット;
+
+|生成AI|
+:上位設計または変更内容を受領;
+
+    :Subsystem Spec を作成または更新;
+    :brainstorming を実施し、不明点を質問;
+
+    |実装者|
+    :質問に回答;
+
+    |生成AI|
+    :Subsystem Spec を更新;
+    :Detailed Design を作成または更新;
+    :brainstorming を実施し、不明点を質問;
+
+    |実装者|
+    :質問に回答;
+    
+    |生成AI|
+    repeat
+    :Detailed Design を更新;
+    :G1レビューを依頼;
+
+    |実装者|
+    :Subsystem Spec と Detailed Design をレビュー;
+
+    |生成AI|
+    :レビュー結果を受領;
+    
+    repeat while (G1承認) is (可)
+
+repeat
+    repeat
+        repeat
+        |生成AI|
+        :Implementation Plan を作成または更新;
+        :Test Plan を作成または更新;
+        :Planをセルフレビュー;
+        repeat while (セルフレビューOK?) is (いいえ)
+
+        :G2 プランレビューを依頼;
+
+        |実装者|
+        :Implementation Plan と Test Plan をレビュー;
+
+        if (G2 承認可?) then (承認)
+            :G2 承認を返却;
+        else (差戻し)
+            :レビュー結果を返却;
+        endif
+    repeat while (G2 が承認されていない?) is (はい)
+
+    |レビュアー|
+    :Implementation Plan と Test Plan をレビュー;
+    :レビュー結果を返却;
+repeat while (G2 が承認されていない?) is (はい)
+
+|実装者|
+:承認済み設計・Planを受領;
+:実装を依頼;
+
+|生成AI|
+:実装を開始;
+
+:implementation-orchestratorを起動;
+    repeat
+        :implementation-executorをサブエージェントとして派遣;
+        note right
+            PLNごとに
+            implementer → spec reviewer
+            → code quality reviewer
+            の3段階で実行
+        end note
+        :implementation-reviewerをサブエージェントとして派遣;
+
+        |実装者|
+        :Implementation Review結果を確認;
+        :Plan/Design差戻し指示をインプット(差戻し時);
+
+        |生成AI|
+        :Review結果を受領;
+        :Code差戻し→再ループ / Plan/Design差戻し→ハンドオフ;
+    repeat while(Code差戻しが必要?) is (はい)
+
+    :test-orchestratorを起動;
+    repeat
+        :test-executorをサブエージェントとして派遣;
+        note right
+            TSTごとに
+            test executor → spec reviewer
+            → code quality reviewer
+            の3段階で実行
+        end note
+        :test-reviewerをサブエージェントとして派遣;
+
+        |実装者|
+        :Test Review結果を確認;
+        :Plan/Design差戻し指示をインプット(差戻し時);
+
+        |生成AI|
+        :Review結果を受領;
+        :Test/Code差戻し→再ループ / Plan/Design差戻し→ハンドオフ;
+    repeat while(Test/Code差戻しが必要?) is (はい)
+
+    |レビュアー|
+    :改善分析（review-improvement-analyst）;
+
+|生成AI|
+:実装・テストレビュー結果を分析;
+:不足しているルールをAGENTS.md、skillに反映;
+
+|実装者|
+if (既存 baseline への変更か?) then (はい)
+    :G3 アーカイブを依頼;
+    |生成AI|
+    :openspec-archive.ps1 を change ID 指定で実行;
+    :spec-delta を baseline へ畳み込み（ADDED/MODIFIED/REMOVED）;
+    :baseline の Change History へ追記;
+    :change フォルダを openspec/changes/archive/ へ退避;
+else (いいえ・新規構築)
+endif
+
+stop
+
+@enduml

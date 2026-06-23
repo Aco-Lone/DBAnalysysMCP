@@ -1,0 +1,41 @@
+@startuml DbAnalysysMcp.Server
+package "DbAnalysysMcp.Application (interface)" {
+  interface ISearchService {
+    + SearchAsync(type, parameters, ct) : Task<IReadOnlyList<SchemaObjectResult>>
+  }
+}
+package "DbAnalysysMcp.Infrastructure (type)" {
+  record ConnectionSettings {
+    + ConnectionString : string
+  }
+}
+package "DbAnalysysMcp.Server" {
+  class Program <<entrypoint>> {
+    + {static} Main(args) : Task
+  }
+  class McpConfigurationReader {
+    + Read(args, env) : ConnectionSettings
+  }
+  interface IEnvironment {
+    + GetEnvironmentVariable(name) : string?
+  }
+  class McpSearchTools {
+    + search_tables(...) : CallToolResponse
+    + search_views(...) : CallToolResponse
+    + search_procedures(...) : CallToolResponse
+    + search_columns(...) : CallToolResponse
+    + search_constraints(...) : CallToolResponse
+    + search_dependencies(...) : CallToolResponse
+  }
+  class McpErrorConverter {
+    + Convert(exception) : CallToolResponse
+  }
+  class ConfigurationValidationException
+}
+Program --> McpConfigurationReader : uses
+McpConfigurationReader ..> ConnectionSettings : returns
+McpConfigurationReader ..> ConfigurationValidationException : throws
+McpConfigurationReader --> IEnvironment : uses
+McpSearchTools --> ISearchService : uses
+McpSearchTools --> McpErrorConverter : uses
+@enduml

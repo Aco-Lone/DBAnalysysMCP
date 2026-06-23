@@ -1,0 +1,31 @@
+@startuml DbAnalysysMcp.Infrastructure
+package "DbAnalysysMcp.Application (interface)" {
+  interface ISchemaRepository {
+    + GetObjectsAsync(type, schema, ct) : Task<IReadOnlyList<SchemaObject>>
+  }
+}
+package "DbAnalysysMcp.Infrastructure" {
+  class AppDbContext {
+    + Database : DatabaseFacade
+  }
+  class PostgresSchemaRepository {
+    - _factory : IDbContextFactory<AppDbContext>
+    + GetObjectsAsync(type, schema, ct) : Task<IReadOnlyList<SchemaObject>>
+  }
+  class InfrastructureServiceExtensions <<static>> {
+    + {static} AddInfrastructure(services, settings) : IServiceCollection
+  }
+  record ConnectionSettings {
+    + ConnectionString : string
+  }
+  interface "IDbContextFactory<AppDbContext>" as DbContextFactory {
+    + CreateDbContext() : AppDbContext
+  }
+}
+PostgresSchemaRepository ..|> ISchemaRepository
+PostgresSchemaRepository --> DbContextFactory : uses
+DbContextFactory --> AppDbContext : creates
+InfrastructureServiceExtensions ..> DbContextFactory : registers
+InfrastructureServiceExtensions ..> PostgresSchemaRepository : registers
+InfrastructureServiceExtensions ..> ConnectionSettings : input
+@enduml

@@ -1,0 +1,21 @@
+@startuml
+skinparam componentStyle rectangle
+
+actor "MCP Client" as Client
+database "Live DB" as DB
+component "EF Core" as EF
+
+component "Server" as Server
+component "Application" as Application
+component "Infrastructure" as Infrastructure
+
+Client --> Server : search / ingest request
+Server --> Application : use case invocation
+Application --> Infrastructure : data access request
+Infrastructure --> EF : LINQ query
+Infrastructure --> DB : minimal SQL for metadata
+EF --> DB
+
+Application --> Server : search result
+Server --> Client : list result
+@enduml

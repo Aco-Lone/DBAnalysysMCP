@@ -1,0 +1,25 @@
+@startuml ACT-SRV-001
+|Program|
+start
+:McpConfigurationReader.Read(args, env) を呼ぶ;
+
+|McpConfigurationReader|
+if (args に --connection-string あり？) then (yes)
+  :args から接続文字列を取得;
+else (no)
+  if (env に DBANALYSIS_CONNECTION_STRING あり？) then (yes)
+    :env から接続文字列を取得;
+  else (no)
+    :ConfigurationValidationException を投げる;
+    stop
+  endif
+endif
+:ConnectionSettings を返す;
+
+|Program|
+:ConnectionSettings を DI singleton 登録;
+:InfrastructureServiceExtensions.AddInfrastructure(ConnectionSettings) を呼ぶ;
+:McpSearchTools・ISearchService を DI 登録;
+:MCP サーバー起動;
+stop
+@enduml

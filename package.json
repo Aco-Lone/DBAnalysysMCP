@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@aco-lone/waterfall-sdd-bootstrap": "github:Aco-Lone/WaterfallSdd"
+  }
+}
